@@ -5,16 +5,16 @@ Investigating recurring patterns of negative interactions between Reddit communi
 ## Setup
 
 Requires Python 3.10 or newer. Role A (`prepare_network.py`, `verify_network.py`),
-`reddit_summary.py` and `pattern_counts.py` use the standard library only. The RQ1
-and RQ3 scripts and the figures need three packages:
+`reddit_summary.py`, `pattern_counts.py` and the two null models use the standard
+library only. The RQ1 and RQ3 scripts and the figures need these packages:
 
 ```powershell
-python -m pip install --user pandas numpy matplotlib
+python -m pip install --user pandas numpy scipy scikit-learn matplotlib networkx
 python src/reddit_summary.py data/example.tsv
 python -m unittest discover -s tests -v
 ```
 
-`python -m unittest discover -s tests -v` runs every test (44), including the RQ1,
+`python -m unittest discover -s tests -v` runs every test (59), including the RQ1,
 RQ2 and RQ3 tests. `python -m pytest tests` also works.
 
 `data/example.tsv` is a synthetic test fixture with four events, three negative
@@ -52,16 +52,17 @@ Repeated events and self-links are retained. Distinct edges are counted by
 ordered source-target pairs. The reader streams input and keeps distinct nodes
 and edges in memory. Malformed rows produce an error with the input line number.
 
-## Status (progress report, November 2026)
+## Status (final report, November 2026)
 
 | Part | Script | Status |
 |---|---|---|
 | A: cleaned network, monthly layers | `prepare_network.py`, `verify_network.py` | done |
 | B: RQ1 concentration, reciprocity, degree distribution | `concentration.py` | done |
+| B: most hostile communities (network figure) | `hostile_network.py` | done |
 | C: RQ2 pattern counts on the real network | `pattern_counts.py`, `make_pattern_outputs.py` | done |
-| C: RQ2 null models (time and sign shuffles) | | planned for the final report |
+| C: RQ2 null models (time and sign shuffles) | `time_shuffle.py`, `sign_shuffle.py` | done |
 | D: RQ3 cut-offs, candidates, labels, split | `prediction_setup.py` | done |
-| D: RQ3 features, baselines, logistic regression | | planned for the final report |
+| D: RQ3 features, baselines, logistic regression | `prediction_model.py` | done |
 
 ## Reproduce all results and figures
 
@@ -71,12 +72,28 @@ From the repository root, after the setup above:
 # RQ1 (Role B): Table 3 numbers and Figure 1a-c
 python src/concentration.py data/processed/edges.csv --outdir figures
 
-# RQ2 (Role C): Table 4 counts and Figure 2 (distinct follow-ups, as in the report)
+# RQ2 (Role C): Table 4 counts and Figure 3 (distinct follow-ups, as in the report)
 python src/pattern_counts.py data/processed/edges.csv --csv data/processed/patterns.csv
 python src/make_pattern_outputs.py data/processed/patterns.csv --outdir figures --metric distinct_followups
 
-# RQ3 (Role D): Table 5 candidate and label statistics
+# RQ1: network of the most hostile communities (Figure 2)
+python src/hostile_network.py data/processed/edges.csv --out figures/fig_hostile_network.pdf
+
+# RQ2 null models (Table 5): 100 randomized networks each
+python src/time_shuffle.py data/processed/edges.csv --csv figures/time_shuffle.csv --trials 100 --seed 0
+python src/sign_shuffle.py data/processed/edges.csv --csv figures/sign_shuffle.csv --trials 100 --seed 0
+
+# RQ3 (Role D): Table 6 candidate and label statistics
 python src/prediction_setup.py data/processed/edges.csv --out data/processed/rq3_summary.csv
+
+# RQ3 (Role D): Table 7 and Figure 5 (about 13 minutes on a 2-core, 8 GB machine)
+python src/prediction_model.py data/processed/edges.csv --outdir figures
+# RQ3 robustness, Table 8 (about 5 and 2 minutes)
+python src/prediction_model.py data/processed/edges.csv --outdir figures/rq3_title --provenance title --bootstrap 200
+python src/prediction_model.py data/processed/edges.csv --outdir figures/rq3_body --provenance body --bootstrap 200
+
+# Figures 4 and 6 from the saved results (seconds)
+python src/make_final_figures.py --figures figures
 ```
 
 Outputs:
@@ -84,10 +101,17 @@ Outputs:
 - `figures/fig_degree_dist.pdf`, `fig_concentration.pdf`, `fig_monthly.pdf`: Figure 1a-c.
 - `figures/rq1_summary.json`, `rq1_concentration.csv`, `rq1_table.tex`: R_k, reciprocity,
   power-law fits; `rq1_degrees.csv` and `rq1_monthly.csv`: per-node and per-month tables.
-- `figures/pattern_counts.pdf` and `pattern_table_*.tex`: Figure 2 and Table 4.
+- `figures/pattern_counts.pdf` and `pattern_table_*.tex`: Figure 3 and Table 4.
 - `data/processed/patterns.csv`: pairs and distinct follow-ups per pattern and window.
 - `data/processed/rq3_summary.csv`: weeks, candidates, positives, positive rate and
   coverage per split.
+- `figures/fig_hostile_network.pdf` and `.json`: Figure 2 and its node and pair counts.
+- `figures/time_shuffle.csv`, `sign_shuffle.csv`: null-model means, SDs and z-scores.
+- `figures/rq3_results.json`: AUPRC and Precision@100 per model and baseline, chosen
+  penalties, coefficients and bootstrap intervals; `figures/fig_pr_curves.pdf`: Figure 5.
+- `figures/fig_null_z.pdf`: Figure 4; `figures/fig_coefficients.pdf`: Figure 6.
+- `figures/rq3_title/`, `figures/rq3_body/`: the same RQ3 results on title-only and
+  body-only links.
 
 ## Role A: cleaned network and monthly layers
 
@@ -158,7 +182,7 @@ Reads a raw SNAP `.tsv`/`.tsv.gz` file or `data/processed/edges.csv` (same resul
 tested). For each negative event, binary search over per-community time-ordered lists
 finds follow-ups in `(t1, t1 + delta]`; events with equal timestamps are never
 follow-ups of each other. Both pair counts and distinct follow-up events are reported;
-the report uses distinct follow-ups for Figure 2 because bursts inflate pair counts.
+the report uses distinct follow-ups for Figure 3 because bursts inflate pair counts.
 Counting all three windows over the 82,210 negative events takes under 20 seconds.
 
 ## Role D: RQ3 prediction setup (`src/prediction_setup.py`)
@@ -178,6 +202,39 @@ Counting all three windows over the 82,210 negative events takes under 20 second
 | Train (2014-15) | 91 | 6,013,642 | 21,885 | 0.36% | 57.5% |
 | Val (2016) | 51 | 4,309,944 | 14,956 | 0.35% | 56.9% |
 | Test (Jan-Apr 2017) | 16 | 1,493,324 | 5,126 | 0.34% | 55.6% |
+
+## Role D: RQ3 prediction model (`src/prediction_model.py`)
+
+For every candidate `(u, v)` at cut-off `T`, all 52 features use events before `T` only:
+
+- Activity (24): for `u` and `v`, links sent and received, total and negative, over the
+  last 7, 30 and 90 days.
+- Structure (8): past events and past negative events `u -> v` and `v -> u`; common
+  neighbours, Jaccard, Adamic-Adar and preferential attachment on the undirected simple
+  graph of the last 90 days.
+- Patterns (20): for `u` and `v`, the number of negative links in the last 7 days that
+  completed each of the five patterns (window 7 days), as sender or receiver. Their
+  totals over all events equal the distinct follow-up counts `D_P(7)` exactly (tested).
+
+Counts are log1p-transformed and standardized. A logistic regression (L2) is trained in
+three nested steps (activity; + structure; + patterns), with `C` in
+`{1e-4, ..., 10}` chosen by validation AUPRC. All training positives and 10% of training
+negatives are kept; validation and test use every candidate. Gains are compared with a
+95% interval from resampling the 16 test weeks (500 resamples).
+
+| Ranking (test, Jan-Apr 2017) | AUPRC | Precision@100 |
+|---|---:|---:|
+| Random | 0.0034 | |
+| Past negative links u -> v | 0.101 | 0.306 |
+| Common neighbours / Adamic-Adar | 0.024 / 0.024 | 0.080 / 0.076 |
+| LR: activity | 0.074 | 0.229 |
+| LR: + structure | 0.130 | 0.299 |
+| LR: + structure + patterns | 0.131 | 0.307 |
+
+Structure adds 0.055 AUPRC (95% interval 0.051 to 0.060). Patterns add 0.0009
+(interval -0.00003 to 0.0019, which includes zero), and the same holds on title-only
+and body-only links. `src/hostile_network.py` draws Figure 2;
+`src/make_final_figures.py` draws Figures 4 and 6 from the saved CSV and JSON results.
 
 ## Temporal patterns: timestamp-shuffle baseline
 

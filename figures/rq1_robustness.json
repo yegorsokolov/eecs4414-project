@@ -1,0 +1,26 @@
+{
+  "title": {
+    "R_k": {
+      "1": 1.163,
+      "5": 1.045,
+      "10": 1.021
+    },
+    "top1_share_all": 0.79,
+    "top1_share_neg": 0.918,
+    "recip_events": 0.078,
+    "recip_pairs": 0.044,
+    "nodes": 54075
+  },
+  "body": {
+    "R_k": {
+      "1": 1.191,
+      "5": 1.052,
+      "10": 1.022
+    },
+    "top1_share_all": 0.667,
+    "top1_share_neg": 0.795,
+    "recip_events": 0.106,
+    "recip_pairs": 0.068,
+    "nodes": 35776
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "nodes": [
+    {
+      "community": "subredditdrama",
+      "negative_sent": 8987,
+      "negative_received": 814
+    },
+    {
+      "community": "bestof",
+      "negative_sent": 3464,
+      "negative_received": 253
+    },
+    {
+      "community": "askreddit",
+      "negative_sent": 199,
+      "negative_received": 3366
+    },
+    {
+      "community": "drama",
+      "negative_sent": 2690,
+      "negative_received": 275
+    },
+    {
+      "community": "circlebroke2",
+      "negative_sent": 1769,
+      "negative_received": 55
+    },
+    {
+      "community": "worldnews",
+      "negative_sent": 12,
+      "negative_received": 1704
+    },
+    {
+      "community": "news",
+      "negative_sent": 13,
+      "negative_received": 1624
+    },
+    {
+      "community": "todayilearned",
+      "negative_sent": 165,
+      "negative_received": 1409
+    },
+    {
+      "community": "pics",
+      "negative_sent": 5,
+      "negative_received": 1475
+    },
+    {
+      "community": "videos",
+      "negative_sent": 6,
+      "negative_received": 1401
+    },
+    {
+      "community": "funny",
+      "negative_sent": 63,
+      "negative_received": 1322
+    },
+    {
+      "community": "shitpost",
+      "negative_sent": 1308,
+      "negative_received": 67
+    },
+    {
+      "community": "shitredditsays",
+      "negative_sent": 1036,
+      "negative_received": 254
+    },
+    {
+      "community": "the_donald",
+      "negative_sent": 521,
+      "negative_received": 709
+    },
+    {
+      "community": "conspiracy",
+      "negative_sent": 643,
+      "negative_received": 583
+    },
+    {
+      "community": "adviceanimals",
+      "negative_sent": 3,
+      "negative_received": 1063
+    },
+    {
+      "community": "shitstatistssay",
+      "negative_sent": 982,
+      "negative_received": 61
+    },
+    {
+      "community": "politics",
+      "negative_sent": 24,
+      "negative_received": 928
+    },
+    {
+      "community": "shitamericanssay",
+      "negative_sent": 792,
+      "negative_received": 103
+    },
+    {
+      "community": "wtf",
+      "negative_sent": 48,
+      "negative_received": 841
+    }
+  ],
+  "edges": 36,
+  "edge_negative_links": 2142,
+  "top_pairs": [
+    {
+      "src": "subredditdrama",
+      "dst": "askreddit",
+      "links": 88
+    },
+    {
+      "src": "subredditdrama",
+      "dst": "pics",
+      "links": 85
+    },
+    {
+      "src": "subredditdrama",
+      "dst": "todayilearned",
+      "links": 79
+    },
+    {
+      "src": "subredditdrama",
+      "dst": "videos",
+      "links": 78
+    },
+    {
+      "src": "circlebroke2",
+      "dst": "pics",
+      "links": 77
+    },
+    {
+      "src": "circlebroke2",
+      "dst": "funny",
+      "links": 74
+    },
+    {
+      "src": "circlebroke2",
+      "dst": "videos",
+      "links": 73
+    },
+    {
+      "src": "subredditdrama",
+      "dst": "worldnews",
+      "links": 69
+    },
+    {
+      "src": "circlebroke2",
+      "dst": "news",
+      "links": 68
+    },
+    {
+      "src": "subredditdrama",
+      "dst": "news",
+      "links": 67
+    }
+  ]
+}

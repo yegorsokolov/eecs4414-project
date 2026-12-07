@@ -2,6 +2,8 @@
 
 Investigating recurring patterns of negative interactions between Reddit communities using the SNAP Reddit Hyperlink Network.
 
+EECS 4414 Information Networks, Team 01: Yegor Sokolov, Nurjahan Ahmed Shiah, Justin Valle Amaya, Aina Yoann Andriamiandrisoa.
+
 ## Setup
 
 Requires Python 3.10 or newer. Role A (`prepare_network.py`, `verify_network.py`),
@@ -15,7 +17,8 @@ python -m unittest discover -s tests -v
 ```
 
 `python -m unittest discover -s tests -v` runs every test (59), including the RQ1,
-RQ2 and RQ3 tests. `python -m pytest tests` also works.
+RQ2 and RQ3 tests. `python -m pytest tests` also works. Run all commands from the
+repository root, not from `src/`.
 
 `data/example.tsv` is a synthetic test fixture with four events, three negative
 labels, and two distinct directed negative edges.
@@ -52,7 +55,7 @@ Repeated events and self-links are retained. Distinct edges are counted by
 ordered source-target pairs. The reader streams input and keeps distinct nodes
 and edges in memory. Malformed rows produce an error with the input line number.
 
-## Status (final report, November 2026)
+## Status (final report, December 2026)
 
 | Part | Script | Status |
 |---|---|---|
@@ -63,6 +66,19 @@ and edges in memory. Malformed rows produce an error with the input line number.
 | C: RQ2 null models (time and sign shuffles) | `time_shuffle.py`, `sign_shuffle.py` | done |
 | D: RQ3 cut-offs, candidates, labels, split | `prediction_setup.py` | done |
 | D: RQ3 features, baselines, logistic regression | `prediction_model.py` | done |
+
+## Main results
+
+- **RQ1 (concentration):** the top 1% of communities (672) touch 78.3% of all links but
+  90.9% of negative links, so R_1 = 1.16 (R_5 = 1.04, R_10 = 1.02). Only 11.6% of negative
+  links are reciprocated; a few commentary communities (led by subredditdrama, 10.9% of all
+  negative links) send to large general-interest ones.
+- **RQ2 (patterns):** outward, converging, chain and repeated follow-ups are far above
+  both null models at three and seven days. Strike-backs (reciprocal) are rare and barely
+  exceed the sign shuffle; one-day repeated follow-ups fall below the time shuffle.
+- **RQ3 (prediction):** the full model reaches test AUPRC 0.131 (38x random) and
+  Precision@100 0.31, but pattern features add only 0.0009 AUPRC (95% interval includes
+  zero). The signal comes from activity and past negative links between the same pair.
 
 ## Reproduce all results and figures
 
@@ -86,15 +102,28 @@ python src/sign_shuffle.py data/processed/edges.csv --csv figures/sign_shuffle.c
 # RQ3 (Role D): Table 6 candidate and label statistics
 python src/prediction_setup.py data/processed/edges.csv --out data/processed/rq3_summary.csv
 
-# RQ3 (Role D): Table 7 and Figure 5 (about 13 minutes on a 2-core, 8 GB machine)
+# RQ3 (Role D): Table 7 and Figure 5 (about 41 minutes for the saved run; see runtime_seconds in figures/rq3_results.json)
 python src/prediction_model.py data/processed/edges.csv --outdir figures
-# RQ3 robustness, Table 8 (about 5 and 2 minutes)
+# RQ3 robustness, Table 8 (about 5 and 2 minutes; 200 bootstrap resamples instead of 500)
 python src/prediction_model.py data/processed/edges.csv --outdir figures/rq3_title --provenance title --bootstrap 200
 python src/prediction_model.py data/processed/edges.csv --outdir figures/rq3_body --provenance body --bootstrap 200
 
 # Figures 4 and 6 from the saved results (seconds)
 python src/make_final_figures.py --figures figures
 ```
+
+### Where each report table and figure comes from
+
+| Report item | File | Script |
+|---|---|---|
+| Table 2 (dataset summary) | `data/processed/dataset_statistics.csv` | `prepare_network.py` |
+| Table 3, Figure 1a-c (RQ1) | `figures/rq1_concentration.csv`, `rq1_robustness.json`, `fig_degree_dist.pdf`, `fig_concentration.pdf`, `fig_monthly.pdf` | `concentration.py` |
+| Figure 2 (hostile communities) | `figures/fig_hostile_network.pdf`, `.json` | `hostile_network.py` |
+| Table 4, Figure 3 (pattern counts) | `figures/pattern_table_*.tex`, `pattern_counts.pdf` | `pattern_counts.py`, `make_pattern_outputs.py` |
+| Table 5, Figure 4 (null models) | `figures/time_shuffle.csv`, `sign_shuffle.csv`, `fig_null_z.pdf` | `time_shuffle.py`, `sign_shuffle.py`, `make_final_figures.py` |
+| Table 6 (candidates and labels) | `data/processed/rq3_summary.csv` | `prediction_setup.py` |
+| Table 7, Figures 5-6 (prediction) | `figures/rq3_results.json`, `fig_pr_curves.pdf`, `fig_coefficients.pdf` | `prediction_model.py`, `make_final_figures.py` |
+| Table 8 (robustness) | `figures/rq3_title/`, `figures/rq3_body/` | `prediction_model.py --provenance` |
 
 Outputs:
 
@@ -108,7 +137,7 @@ Outputs:
 - `figures/fig_hostile_network.pdf` and `.json`: Figure 2 and its node and pair counts.
 - `figures/time_shuffle.csv`, `sign_shuffle.csv`: null-model means, SDs and z-scores.
 - `figures/rq3_results.json`: AUPRC and Precision@100 per model and baseline, chosen
-  penalties, coefficients and bootstrap intervals; `figures/fig_pr_curves.pdf`: Figure 5.
+  penalties, coefficients, bootstrap intervals and runtime; `figures/fig_pr_curves.pdf`: Figure 5.
 - `figures/fig_null_z.pdf`: Figure 4; `figures/fig_coefficients.pdf`: Figure 6.
 - `figures/rq3_title/`, `figures/rq3_body/`: the same RQ3 results on title-only and
   body-only links.
@@ -174,16 +203,18 @@ events (the partial December 2013).
 
 Results: R_1 = 1.16, R_5 = 1.04, R_10 = 1.02 (top 1% = 672 communities touching
 78.3% of all and 90.9% of negative events); 11.6% of negative events and 6.7% of
-distinct negative pairs are reciprocated.
+distinct negative pairs are reciprocated. Power-law exponents: 2.22 for all links
+(k_min = 476) and 1.76 for negative links (k_min = 5).
 
 ## Role C: RQ2 pattern counts (`src/pattern_counts.py`)
 
 Reads a raw SNAP `.tsv`/`.tsv.gz` file or `data/processed/edges.csv` (same results;
 tested). For each negative event, binary search over per-community time-ordered lists
 finds follow-ups in `(t1, t1 + delta]`; events with equal timestamps are never
-follow-ups of each other. Both pair counts and distinct follow-up events are reported;
-the report uses distinct follow-ups for Figure 3 because bursts inflate pair counts.
-Counting all three windows over the 82,210 negative events takes under 20 seconds.
+follow-ups of each other (about 16% of negative events share a timestamp). Both pair
+counts and distinct follow-up events are reported; the report uses distinct follow-ups
+for Figure 3 because bursts inflate pair counts. Counting all three windows over the
+82,210 negative events takes about 13 seconds (12.8 s measured).
 
 ## Role D: RQ3 prediction setup (`src/prediction_setup.py`)
 
@@ -218,13 +249,14 @@ For every candidate `(u, v)` at cut-off `T`, all 52 features use events before `
 
 Counts are log1p-transformed and standardized. A logistic regression (L2) is trained in
 three nested steps (activity; + structure; + patterns), with `C` in
-`{1e-4, ..., 10}` chosen by validation AUPRC. All training positives and 10% of training
-negatives are kept; validation and test use every candidate. Gains are compared with a
-95% interval from resampling the 16 test weeks (500 resamples).
+`{1e-4, ..., 10}` chosen by validation AUPRC (chosen: 1e-4 for activity, 0.1 for both
+structure models). All training positives and 10% of training negatives are kept;
+validation and test use every candidate. Gains are compared with a 95% interval from
+resampling the 16 test weeks (500 resamples; 200 for the title-only and body-only runs).
 
 | Ranking (test, Jan-Apr 2017) | AUPRC | Precision@100 |
 |---|---:|---:|
-| Random | 0.0034 | |
+| Random | 0.0034 | 0.003 |
 | Past negative links u -> v | 0.101 | 0.306 |
 | Common neighbours / Adamic-Adar | 0.024 / 0.024 | 0.080 / 0.076 |
 | LR: activity | 0.074 | 0.229 |
@@ -267,8 +299,10 @@ The CSVs in `figures/` contain 100-trial results for seed 0 and all three window
 All observed counts match `data/processed/patterns.csv`. One-day repeated pairs
 fall below the timestamp null (z = -22.78), while three- and seven-day repeated
 pairs exceed it (z = 5.84 and 28.22). Seven-day reciprocal pairs have z = 13.76
-under the timestamp null and 2.65 under the sign null. Z-scores describe deviation
-from the sampled null distributions and do not by themselves supply tail probabilities.
+under the timestamp null and 2.65 under the sign null. Under the sign null, outward,
+converging, chain and repeated follow-ups exceed the null mean in every window.
+Z-scores describe deviation from the sampled null distributions and do not by
+themselves supply tail probabilities.
 
 ## Acknowledgment
 

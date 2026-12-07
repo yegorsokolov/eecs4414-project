@@ -304,8 +304,4 @@ converging, chain and repeated follow-ups exceed the null mean in every window.
 Z-scores describe deviation from the sampled null distributions and do not by
 themselves supply tail probabilities.
 
-## Acknowledgment
 
-Generative AI assisted with the initial code, tests, and documentation.
-Team member(s) reviewed and approved the AI-generated code. The project team
-remains responsible for the correctness of submitted code, analyses, and conclusions.
